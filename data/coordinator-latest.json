@@ -1,8 +1,8 @@
 {
   "fronter": {
-    "taskId": "2757641e-3060-4561-a583-12cfb6266d85",
+    "taskId": "f96183b2-413f-43f7-8c46-6aa140457fb3",
     "status": "done",
-    "finishedAt": "2026-11-26T16:12:23.541Z",
+    "finishedAt": "2026-11-29T22:58:14.726Z",
     "check": {
       "ok": true,
       "problems": []
@@ -39,9 +39,9 @@
     }
   },
   "sosial": {
-    "taskId": "b30b18dd-09f7-4c5a-bf76-e8b043201060",
+    "taskId": "d0c84d87-6dba-4a7f-adc2-fa254f0f68c2",
     "status": "done",
-    "finishedAt": "2026-11-26T16:12:23.078Z",
+    "finishedAt": "2026-11-29T22:58:14.262Z",
     "check": {
       "ok": true,
       "problems": []
@@ -77,9 +77,9 @@
     }
   },
   "okonomi": {
-    "taskId": "dbff1dc4-1f78-409a-8054-59f492b6fb95",
+    "taskId": "179158f8-9267-4e70-a553-fa39018b78c3",
     "status": "done",
-    "finishedAt": "2026-11-26T16:12:22.618Z",
+    "finishedAt": "2026-11-29T22:58:13.796Z",
     "check": {
       "ok": true,
       "problems": []
@@ -103,9 +103,9 @@
     }
   },
   "trading": {
-    "taskId": "26e01d04-0cba-4190-b6ab-850f62992ef0",
+    "taskId": "229cd6a9-c3ce-4889-80ac-0775dc3b9183",
     "status": "done",
-    "finishedAt": "2026-11-26T16:12:22.140Z",
+    "finishedAt": "2026-11-29T22:58:13.333Z",
     "check": {
       "ok": true,
       "problems": []
@@ -173,6 +173,88 @@
         }
       ],
       "source": "IBKR papirkonto + Nordnet-kurser"
+    }
+  },
+  "booking": {
+    "taskId": "dd447b3f-3a03-4c0c-9721-3377e19fbb1e",
+    "status": "done",
+    "finishedAt": "2026-11-29T22:58:12.853Z",
+    "check": {
+      "ok": true,
+      "problems": []
+    },
+    "result": {
+      "checkedAt": "2026-11-30T08:00:00.000Z",
+      "products": [
+        {
+          "name": "AI Booking",
+          "url": "https://bonusvarsel-ai-booking.web.app",
+          "status": 200,
+          "ms": 540,
+          "ok": true
+        },
+        {
+          "name": "Luxe-demo",
+          "url": "https://bonusvarsel-ai-booking.web.app/luxe",
+          "status": 200,
+          "ms": 570,
+          "ok": true
+        }
+      ],
+      "salons": [
+        {
+          "name": "Luxe Salong",
+          "sent": 2,
+          "daysSince": 4,
+          "replied": false,
+          "status": "ingen svar etter oppfølging",
+          "followUp": false,
+          "stage": ""
+        },
+        {
+          "name": "Mamselle",
+          "sent": 1,
+          "daysSince": 19,
+          "replied": false,
+          "status": "venter på svar",
+          "followUp": true,
+          "stage": ""
+        },
+        {
+          "name": "NY Frisør",
+          "sent": 2,
+          "daysSince": 28,
+          "replied": true,
+          "status": "svart",
+          "followUp": false,
+          "stage": ""
+        },
+        {
+          "name": "Ny salong",
+          "sent": 0,
+          "daysSince": null,
+          "replied": false,
+          "status": "ikke kontaktet",
+          "followUp": false,
+          "stage": ""
+        }
+      ],
+      "counts": {
+        "salons": 4,
+        "contacted": 3,
+        "replied": 1,
+        "waiting": 1,
+        "exhausted": 1,
+        "followUp": 1
+      },
+      "replyRate": 33.3,
+      "flags": [
+        {
+          "typ": "oppfølging",
+          "tekst": "Mamselle: 19 dager siden første e-post, ingen svar. Tid for oppfølging."
+        }
+      ],
+      "source": "Gmail + nettsjekk"
     }
   }
 }

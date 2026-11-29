@@ -100,10 +100,10 @@ footer{position:absolute;bottom:14px;left:0;right:0;text-align:center;color:var(
 // Samme origin når siden serveres fra atlas; ellers peker vi på produksjon.
 const BASE = location.protocol.startsWith("http") ? "" : "https://atlas.bonusvarsel.no";
 const REFRESH_MS = 15000;
-const SLOTS = 12;
+const SLOTS = 14;
 const MIN_SLOTS = 8;
 let LAST_TASKS = [];
-const DISPLAY = {risk: "Risk-agent", regnskap: "Regnskap", fund: "Fond-monitor", gmail: "Gmail", calendar: "Kalender", gold: "Gull-agent", stripe: "Stripe", rapport: "ATLAS Rapport", fronter: "Fronter", sosial: "Sosiale medier", okonomi: "Økonomi", trading: "Trading"};
+const DISPLAY = {risk: "Risk-agent", regnskap: "Regnskap", fund: "Fond-monitor", gmail: "Gmail", calendar: "Kalender", gold: "Gull-agent", stripe: "Stripe", rapport: "ATLAS Rapport", fronter: "Fronter", sosial: "Sosiale medier", okonomi: "Økonomi", trading: "Trading", booking: "AI-booking"};
 // Planlagte agenter fra veikartet; vises stiplet til de er registrert i koordinatoren.
 const PLANNED = ["Regnskap", "Fond-monitor", "Stripe", "Kalender", "Adtraction", "Morgenbrief"];
 const TASK_STATE = {queued: "working", running: "working", done: "ok", needs_review: "waiting", failed: "error"};
@@ -122,6 +122,9 @@ async function getJson(path){
 function taskText(t){
   if(t.type === "rapport" && t.result && Array.isArray(t.result.instances) && t.status !== "failed"){
     return t.result.instances.map(i => i.name + " " + (i.ok ? i.total : "?")).join(" · ");
+  }
+  if(t.type === "booking" && t.result && t.result.counts && t.status !== "failed"){
+    return t.result.counts.contacted + " kontaktet · " + t.result.counts.replied + " svar";
   }
   if(t.type === "trading" && t.result && t.result.totals && t.status !== "failed"){
     return "Robot " + t.result.roboPct + " % · SPY " + t.result.spyPct + " %";
@@ -183,6 +186,7 @@ function render(nodes){
     el.style.left = x + "%"; el.style.top = y + "%";
     const abbr = String(a.name).slice(0, 2).toUpperCase();
     el.innerHTML = `<div class="orb">${esc(abbr)}</div><div class="label">${esc(a.name)}</div><div class="task">${esc(a.task || "—")}</div>`;
+    if(a.type === "booking"){ el.style.cursor = "pointer"; el.title = "Vis AI-booking"; el.addEventListener("click", openBooking); }
     if(a.type === "trading"){ el.style.cursor = "pointer"; el.title = "Vis trading"; el.addEventListener("click", openTrading); }
     if(a.type === "okonomi"){ el.style.cursor = "pointer"; el.title = "Vis økonomi"; el.addEventListener("click", openOkonomi); }
     if(a.type === "sosial"){ el.style.cursor = "pointer"; el.title = "Vis sosiale medier"; el.addEventListener("click", openSosial); }
@@ -259,6 +263,22 @@ function openFronter(){
   const rows = t.result.items.slice().sort((a,b) => String(a.front).localeCompare(String(b.front))).map(i =>
     `<tr><td>${esc(i.front)}</td><td>${esc(i.kind === "railway" ? "Railway" : "Make")}</td><td>${esc(i.name)}</td><td class="st-${esc(i.status)}">${LBL[i.status]}</td><td>${esc(i.detail || i.next || "")}</td></tr>`).join("");
   body.innerHTML = `<p>Oppdatert ${esc(new Date(t.finishedAt || t.createdAt).toLocaleString("no-NO",{dateStyle:"short",timeStyle:"short"}))}</p><table><tr><th>Front</th><th>Type</th><th>Navn</th><th>Status</th><th>Merknad</th></tr>${rows}</table>`;
+}
+
+// AI-booking: salgsløpet mot salonger og om produktsidene er oppe.
+function openBooking(){
+  const box = document.getElementById("rp"), body = document.getElementById("rpbody");
+  document.querySelector("#rp h2").textContent = "AI-booking";
+  box.hidden = false;
+  const t = LAST_TASKS.find(x => x.type === "booking" && x.result && x.result.counts);
+  if(!t){ body.textContent = "Ingen data ennå. Jobben kjører hver mandag morgen."; return; }
+  const r = t.result, c = r.counts;
+  const prod = r.products.map(x => `<tr><td>${esc(x.name)}</td><td class="${x.ok ? "st-ok" : "st-error"}">${x.ok ? "oppe" : "NEDE"}</td><td>${x.ms === null ? "" : x.ms + " ms"}</td></tr>`).join("");
+  const sal = r.salons.map(s => `<tr><td>${esc(s.name)}</td><td>${s.sent}</td><td>${s.daysSince === null ? "" : s.daysSince + " d"}</td><td class="${s.replied ? "st-ok" : (s.followUp ? "st-warn" : "")}">${esc(s.status)}${s.followUp ? " – følg opp" : ""}</td></tr>`).join("");
+  const flags = r.flags.map(f => `<p class="st-warn">⚠ ${esc(f.tekst)}</p>`).join("");
+  body.innerHTML = `<p>${c.contacted} av ${c.salons} salonger kontaktet · ${c.replied} svar (${r.replyRate} %) · ${c.followUp} bør følges opp</p>
+  <h3>Sider</h3><table><tr><th>Produkt</th><th>Status</th><th>Svartid</th></tr>${prod}</table>
+  <h3>Salonger</h3><table><tr><th>Salong</th><th>E-poster</th><th>Siden sist</th><th>Status</th></tr>${sal || "<tr><td colspan=4>Ingen</td></tr>"}</table>${flags}`;
 }
 
 // Trading: aksjeroboten (papirkonto) mot S&P 500, posisjoner og driftsstatus.

@@ -11,6 +11,7 @@ const { assessFronter, checkFronter } = require("./handlers/fronterAgent");
 const { assessSosial, checkSosial } = require("./handlers/sosialAgent");
 const { assessOkonomi, checkOkonomi } = require("./handlers/okonomiAgent");
 const { assessTrading, checkTrading } = require("./handlers/tradingAgent");
+const { assessBooking, checkBooking } = require("./handlers/bookingAgent");
 const store = require("./store");
 
 const tasks = new Map();
@@ -29,6 +30,7 @@ const handlers = {
   sosial: (payload) => assessSosial(payload),
   okonomi: (payload) => assessOkonomi(payload),
   trading: (payload) => assessTrading(payload),
+  booking: (payload) => assessBooking(payload),
 };
 
 const RATINGS = ["GRØNN", "ORANSJE", "RØD", "GRÅ (for kort historikk)"];
@@ -56,6 +58,8 @@ function check(type, result) {
     problems.push(...checkStripe(result));
   } else if (type === "rapport") {
     problems.push(...checkRapport(result));
+  } else if (type === "booking") {
+    problems.push(...checkBooking(result));
   } else if (type === "trading") {
     problems.push(...checkTrading(result));
   } else if (type === "okonomi") {

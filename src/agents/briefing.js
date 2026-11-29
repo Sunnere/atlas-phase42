@@ -17,6 +17,7 @@ function buildBriefing(latest, now = new Date()) {
   const sosial = latest.sosial && latest.sosial.result ? latest.sosial.result : null;
   const okonomi = latest.okonomi && latest.okonomi.result ? latest.okonomi.result : null;
   const trading = latest.trading && latest.trading.result ? latest.trading.result : null;
+  const booking = latest.booking && latest.booking.result ? latest.booking.result : null;
 
   const todo = [];
   if (gmail) {
@@ -28,6 +29,9 @@ function buildBriefing(latest, now = new Date()) {
   }
   if (fronter) {
     for (const a of fronter.attention) todo.push({ typ: a.status === "error" ? "feil" : "obs", tekst: `${a.front}: ${a.name}${a.detail ? " – " + a.detail : ""}` });
+  }
+  if (booking) {
+    for (const f of booking.flags.filter((x) => x.typ === "nede" || x.typ === "oppfølging")) todo.push({ typ: "booking", tekst: f.tekst });
   }
   if (trading) {
     for (const f of trading.flags.filter((x) => x.typ === "drift")) todo.push({ typ: "trading", tekst: f.tekst });
@@ -57,10 +61,11 @@ function buildBriefing(latest, now = new Date()) {
     sosial: sosial ? { period: sosial.period, totals: sosial.totals, channels: sosial.channels, flags: sosial.flags, recommendation: sosial.recommendation, sistOppdatert: latest.sosial.finishedAt } : null,
     okonomi: okonomi ? { year: okonomi.year, total: okonomi.total, percent: okonomi.percent, vatLimit: okonomi.vatLimit, sources: okonomi.sources, flags: okonomi.flags, sistOppdatert: latest.okonomi.finishedAt } : null,
     trading: trading ? { roboPct: trading.roboPct, spyPct: trading.spyPct, diffUsd: trading.diffUsd, diffNok: trading.diffNok, totals: trading.totals, positions: trading.positions.length, flags: trading.flags, sistOppdatert: latest.trading.finishedAt } : null,
+    booking: booking ? { counts: booking.counts, replyRate: booking.replyRate, products: booking.products.map((x) => ({ name: x.name, ok: x.ok })), flags: booking.flags, sistOppdatert: latest.booking.finishedAt } : null,
     makeAnnonser: null, // kobles inn når Zernio-post-ID-er lagres i datastore
   };
 
-  const mangler = ["gmail", "calendar", "gold", "stripe", "fronter", "rapport", "sosial", "okonomi", "trading"].filter((t) => !latest[t]);
+  const mangler = ["gmail", "calendar", "gold", "stripe", "fronter", "rapport", "sosial", "okonomi", "trading", "booking"].filter((t) => !latest[t]);
 
   return {
     generatedAt: now.toISOString(),
@@ -120,6 +125,16 @@ function renderText(s, todo, mangler, now) {
   lines.push("📝 ATLAS Rapport");
   if (!s.rapport) lines.push("  Ingen data ennå.");
   else lines.push("  " + s.rapport.instances.map((i) => `${i.name}: ${i.ok ? i.total + " saker" : "ikke nådd"}`).join(" · "));
+  lines.push("");
+
+  lines.push("✂️ AI-booking (salgsløp)");
+  if (!s.booking) lines.push("  Ingen data ennå.");
+  else {
+    const c = s.booking.counts;
+    lines.push(`  ${c.contacted} av ${c.salons} salonger kontaktet, ${c.replied} har svart (${s.booking.replyRate} %), ${c.followUp} bør følges opp`);
+    lines.push("  Sider: " + s.booking.products.map((x) => `${x.name} ${x.ok ? "oppe" : "NEDE"}`).join(", "));
+    for (const f of s.booking.flags) lines.push(`  ⚠️ ${f.tekst}`);
+  }
   lines.push("");
 
   lines.push("📈 Trading (papirkonto)");
