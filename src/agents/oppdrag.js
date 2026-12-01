@@ -5,7 +5,7 @@ const fs = require("fs");
 const path = require("path");
 
 const HELPERS = ["Salg", "Innhold", "Drift"];
-const STATUSES = ["apen", "godkjent", "avvist", "ferdig"];
+const STATUSES = ["apen", "godkjent", "forberedt", "avvist", "ferdig"];
 
 function res(latest, type) {
   return latest && latest[type] && latest[type].result ? latest[type].result : null;
@@ -106,10 +106,25 @@ function setStatus(latest, id, status) {
   return state[id];
 }
 
+// Godkjente oppdrag som en jobb skal lage utkast til. Bare det jobben trenger.
+function approved(latest) {
+  return list(latest).filter((o) => o.status === "godkjent").map((o) => ({ id: o.id, helper: o.helper, title: o.title, why: o.why, prepare: o.prepare }));
+}
+
+// Jobben melder at utkastet er klart. Bare godkjente oppdrag kan gå videre.
+function markPrepared(latest, id) {
+  const o = list(latest).find((x) => x.id === id);
+  if (!o) throw new Error("ukjent oppdrag");
+  if (o.status !== "godkjent") throw new Error("oppdraget er ikke godkjent");
+  state[id] = { status: "forberedt", at: new Date().toISOString() };
+  save();
+  return state[id];
+}
+
 function counts(items) {
   const c = {};
   for (const h of HELPERS) c[h] = items.filter((o) => o.helper === h && o.status === "apen").length;
   return c;
 }
 
-module.exports = { generate, list, setStatus, counts, HELPERS, STATUSES, FILE };
+module.exports = { generate, list, setStatus, approved, markPrepared, counts, HELPERS, STATUSES, FILE };

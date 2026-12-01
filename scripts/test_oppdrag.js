@@ -51,3 +51,19 @@ assert.strictEqual(c.Salg, oppdrag.list(latest).filter((o) => o.helper === "Salg
 assert.deepStrictEqual(oppdrag.generate({}), [], "ingen data gir ingen oppdrag");
 assert.deepStrictEqual(oppdrag.generate(null), []);
 console.log("oppdrag OK (" + items.length + " oppdrag)");
+
+// --- script 31: utkast ---
+{
+  const a = oppdrag.approved(latest);
+  assert.ok(a.length >= 1 && a.every((x) => Object.keys(x).sort().join() === "helper,id,prepare,title,why"), "approved gir bare nødvendige felt");
+  const id = a[0].id;
+  oppdrag.markPrepared(latest, id);
+  assert.strictEqual(oppdrag.list(latest).find((o) => o.id === id).status, "forberedt");
+  assert.ok(!oppdrag.approved(latest).some((x) => x.id === id), "forberedt vises ikke igjen");
+  assert.throws(() => oppdrag.markPrepared(latest, id), /ikke godkjent/);
+  const open = oppdrag.list(latest).find((o) => o.status === "apen");
+  assert.throws(() => oppdrag.markPrepared(latest, open.id), /ikke godkjent/);
+  assert.throws(() => oppdrag.markPrepared(latest, "nope"), /ukjent/);
+  oppdrag.setStatus(latest, id, "ferdig");
+  console.log("utkast OK");
+}

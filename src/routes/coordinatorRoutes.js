@@ -70,6 +70,20 @@ function setupCoordinatorRoutes(app) {
     res.json({ success: true, data: { items, counts: oppdrag.counts(items) } });
   });
 
+  // Planlagt jobb: hent godkjente oppdrag og meld tilbake at utkast er klart (samme nøkkelregel som andre POST fra jobber).
+  app.get("/api/oppdrag/godkjente", requirePostKey, (req, res) => {
+    res.json({ success: true, data: require("../agents/oppdrag").approved(coordinator.latest()) });
+  });
+
+  app.post("/api/oppdrag/utkast", requirePostKey, (req, res) => {
+    const { id } = req.body || {};
+    try {
+      res.json({ success: true, data: require("../agents/oppdrag").markPrepared(coordinator.latest(), String(id || "")) });
+    } catch (err) {
+      res.status(400).json({ success: false, error: err.message });
+    }
+  });
+
   app.post("/api/oppdrag/status", requireKey, (req, res) => {
     const { id, status } = req.body || {};
     try {

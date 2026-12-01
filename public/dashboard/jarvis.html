@@ -352,12 +352,12 @@ function openSosial(){
 }
 
 // Medhjelpere: oppdrag fra Salg, Innhold og Drift. De forbereder bare, ingenting sendes uten at du sier ja.
-const OPP_STATUS = {apen: "åpen", godkjent: "godkjent", avvist: "avvist", ferdig: "ferdig"};
+const OPP_STATUS = {apen: "åpen", godkjent: "godkjent", avvist: "avvist", forberedt: "utkast klart", ferdig: "ferdig"};
 function oppdragHtml(helper){
   const all = (LAST_OPPDRAG && LAST_OPPDRAG.items) || [];
   const items = all.filter(o => !helper || o.helper === helper);
   if(!items.length) return "<p>Ingen oppdrag akkurat nå.</p>";
-  const rows = items.map(o => `<tr><td><b>${esc(o.title)}</b><br><span style="opacity:.75">${esc(o.why)}</span><br><span style="opacity:.6">Effekt: ${esc(o.effect)}</span><br><span style="opacity:.6">Forbereder: ${esc(o.prepare)}</span></td><td>${esc(o.helper)}</td><td class="${o.status === "apen" ? "st-warn" : (o.status === "avvist" ? "st-paused" : "st-ok")}">${OPP_STATUS[o.status]}</td><td>${o.status === "apen" ? `<button class="go opp" data-id="${esc(o.id)}" data-s="godkjent">Godkjenn</button> <button class="go opp" data-id="${esc(o.id)}" data-s="avvist">Avvis</button>` : (o.status === "godkjent" ? `<button class="go opp" data-id="${esc(o.id)}" data-s="ferdig">Ferdig</button>` : "")}</td></tr>`).join("");
+  const rows = items.map(o => `<tr><td><b>${esc(o.title)}</b><br><span style="opacity:.75">${esc(o.why)}</span><br><span style="opacity:.6">Effekt: ${esc(o.effect)}</span><br><span style="opacity:.6">Forbereder: ${esc(o.prepare)}</span></td><td>${esc(o.helper)}</td><td class="${o.status === "apen" ? "st-warn" : (o.status === "avvist" ? "st-paused" : "st-ok")}">${OPP_STATUS[o.status]}</td><td>${o.status === "apen" ? `<button class="go opp" data-id="${esc(o.id)}" data-s="godkjent">Godkjenn</button> <button class="go opp" data-id="${esc(o.id)}" data-s="avvist">Avvis</button>` : ((o.status === "godkjent" || o.status === "forberedt") ? `<button class="go opp" data-id="${esc(o.id)}" data-s="ferdig">Ferdig</button>` : "")}</td></tr>`).join("");
   return `<table><tr><th>Oppdrag</th><th>Hjelper</th><th>Status</th><th></th></tr>${rows}</table>`;
 }
 function bindOppdrag(helper){
