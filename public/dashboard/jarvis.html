@@ -99,7 +99,7 @@ footer{position:absolute;bottom:14px;left:0;right:0;text-align:center;color:var(
 <script>
 // Samme origin når siden serveres fra atlas; ellers peker vi på produksjon.
 const BASE = location.protocol.startsWith("http") ? "" : "https://atlas.bonusvarsel.no";
-const REFRESH_MS = 15000;
+const REFRESH_MS = 60000;
 const SLOTS = 16;
 const MIN_SLOTS = 8;
 let LAST_TASKS = [];
@@ -234,7 +234,7 @@ async function load(){
   if(live && !locked){ try{ LAST_OPPDRAG = await getJson("/api/oppdrag"); }catch(_){} }
   render(buildNodes(types, tasks));
   document.getElementById("foot").textContent = live
-    ? (note || `Live fra koordinatoren · ${tasks.length} ${tasks.length === 1 ? "oppgave" : "oppgaver"} · oppdateres hvert 15. sekund`)
+    ? (note || `Live fra koordinatoren · ${tasks.length} ${tasks.length === 1 ? "oppgave" : "oppgaver"} · oppdateres hvert minutt`)
     : note;
 }
 
@@ -430,7 +430,8 @@ function tick(){
   document.getElementById("clock").textContent = new Date().toLocaleTimeString("no-NO");
 }
 tick(); setInterval(tick, 1000);
-load(); setInterval(load, REFRESH_MS);
+load(); setInterval(() => { if(!document.hidden) load(); }, REFRESH_MS);
+document.addEventListener("visibilitychange", () => { if(!document.hidden) load(); });
 </script>
 </body>
 </html>
