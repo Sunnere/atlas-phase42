@@ -196,6 +196,17 @@ function render(nodes){
   });
 }
 
+// Oppgavelisten har bare de 100 siste (gull/rapport fyller den). Agenter som mangler der
+// fylles fra siste lagrede resultat per agent, så ingen node står tom uten grunn.
+function mergeLatest(tasks, latest){
+  const out = tasks.slice();
+  for(const [type, e] of Object.entries(latest || {})){
+    if(!e || out.some(t => t.type === type)) continue;
+    out.push({id: e.taskId, type, status: e.status, createdAt: e.finishedAt, finishedAt: e.finishedAt, result: e.result, check: e.check});
+  }
+  return out;
+}
+
 async function load(){
   let types, tasks = [], live = false, note = "", locked = false;
   try{
@@ -206,7 +217,10 @@ async function load(){
     note = "Demo-data · kunne ikke hente fra koordinatoren";
   }
   if(live){
-    try{ tasks = await getJson("/api/coordinator/tasks"); }
+    try{
+      tasks = await getJson("/api/coordinator/tasks");
+      try{ tasks = mergeLatest(tasks, await getJson("/api/coordinator/summary")); }catch(_){}
+    }
     catch(e){ note = / 401$/.test(e.message) ? "Låst · trykk her og skriv inn koden" : "Oppgaver kunne ikke hentes"; locked = / 401$/.test(e.message); }
   }
   LAST_TASKS = tasks;
