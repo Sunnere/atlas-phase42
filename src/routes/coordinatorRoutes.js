@@ -63,6 +63,22 @@ function setupCoordinatorRoutes(app) {
     }
   });
 
+  // Medhjelpernes oppdrag: lages fra siste agentdata hver gang, status (godkjent/avvist/ferdig) lagres.
+  app.get("/api/oppdrag", requireKey, (req, res) => {
+    const oppdrag = require("../agents/oppdrag");
+    const items = oppdrag.list(coordinator.latest());
+    res.json({ success: true, data: { items, counts: oppdrag.counts(items) } });
+  });
+
+  app.post("/api/oppdrag/status", requireKey, (req, res) => {
+    const { id, status } = req.body || {};
+    try {
+      res.json({ success: true, data: require("../agents/oppdrag").setStatus(coordinator.latest(), String(id || ""), String(status || "")) });
+    } catch (err) {
+      res.status(400).json({ success: false, error: err.message });
+    }
+  });
+
   app.post("/api/coordinator/tasks", requirePostKey, (req, res) => {
     const { type, payload } = req.body || {};
     if (!type || !payload || typeof payload !== "object") {

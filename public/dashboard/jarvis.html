@@ -100,9 +100,11 @@ footer{position:absolute;bottom:14px;left:0;right:0;text-align:center;color:var(
 // Samme origin når siden serveres fra atlas; ellers peker vi på produksjon.
 const BASE = location.protocol.startsWith("http") ? "" : "https://atlas.bonusvarsel.no";
 const REFRESH_MS = 15000;
-const SLOTS = 14;
+const SLOTS = 16;
 const MIN_SLOTS = 8;
 let LAST_TASKS = [];
+let LAST_OPPDRAG = null;
+const HELPERS = ["Salg", "Innhold", "Drift"];
 const DISPLAY = {risk: "Risk-agent", regnskap: "Regnskap", fund: "Fond-monitor", gmail: "Gmail", calendar: "Kalender", gold: "Gull-agent", stripe: "Stripe", rapport: "ATLAS Rapport", fronter: "Fronter", sosial: "Sosiale medier", okonomi: "Økonomi", trading: "Trading", booking: "AI-booking"};
 // Planlagte agenter fra veikartet; vises stiplet til de er registrert i koordinatoren.
 const PLANNED = ["Regnskap", "Fond-monitor", "Stripe", "Kalender", "Adtraction", "Morgenbrief"];
@@ -155,6 +157,10 @@ function buildNodes(types, tasks){
     if(!latest) return {type, name, status: "", task: "Ingen oppgaver ennå", planned: false};
     return {type, name, status: TASK_STATE[latest.status] || "", task: taskText(latest), planned: false};
   });
+  for(const h of HELPERS){
+    const n = LAST_OPPDRAG ? (LAST_OPPDRAG.counts[h] || 0) : null;
+    nodes.push({name: h, helper: h, status: n ? "waiting" : (n === 0 ? "ok" : ""), task: n === null ? "Venter på data" : (n ? n + " oppdrag" : "Ingen oppdrag"), planned: false});
+  }
   for(const name of PLANNED){
     if(nodes.length >= MIN_SLOTS) break;
     if(!nodes.some(n => n.name === name)) nodes.push({name, status: "", task: "Planlagt", planned: true});
@@ -186,6 +192,7 @@ function render(nodes){
     el.style.left = x + "%"; el.style.top = y + "%";
     const abbr = String(a.name).slice(0, 2).toUpperCase();
     el.innerHTML = `<div class="orb">${esc(abbr)}</div><div class="label">${esc(a.name)}</div><div class="task">${esc(a.task || "—")}</div>`;
+    if(a.helper){ el.style.cursor = "pointer"; el.title = "Vis oppdrag"; el.addEventListener("click", () => openOppdrag(a.helper)); }
     if(a.type === "booking"){ el.style.cursor = "pointer"; el.title = "Vis AI-booking"; el.addEventListener("click", openBooking); }
     if(a.type === "trading"){ el.style.cursor = "pointer"; el.title = "Vis trading"; el.addEventListener("click", openTrading); }
     if(a.type === "okonomi"){ el.style.cursor = "pointer"; el.title = "Vis økonomi"; el.addEventListener("click", openOkonomi); }
@@ -224,6 +231,7 @@ async function load(){
     catch(e){ note = / 401$/.test(e.message) ? "Låst · trykk her og skriv inn koden" : "Oppgaver kunne ikke hentes"; locked = / 401$/.test(e.message); }
   }
   LAST_TASKS = tasks;
+  if(live && !locked){ try{ LAST_OPPDRAG = await getJson("/api/oppdrag"); }catch(_){} }
   render(buildNodes(types, tasks));
   document.getElementById("foot").textContent = live
     ? (note || `Live fra koordinatoren · ${tasks.length} ${tasks.length === 1 ? "oppgave" : "oppgaver"} · oppdateres hvert 15. sekund`)
@@ -343,6 +351,34 @@ function openSosial(){
   body.innerHTML = `<p>${per}</p><table><tr><th>Kanal</th><th>Poster</th><th>Visninger</th><th>Nådd</th><th>Likes</th><th>Komm.</th><th>Klikk</th></tr>${rows}</table>${flags}` + (r.recommendation ? `<h3>Anbefaling</h3><p>${esc(r.recommendation)}</p>` : "");
 }
 
+// Medhjelpere: oppdrag fra Salg, Innhold og Drift. De forbereder bare, ingenting sendes uten at du sier ja.
+const OPP_STATUS = {apen: "åpen", godkjent: "godkjent", avvist: "avvist", ferdig: "ferdig"};
+function oppdragHtml(helper){
+  const all = (LAST_OPPDRAG && LAST_OPPDRAG.items) || [];
+  const items = all.filter(o => !helper || o.helper === helper);
+  if(!items.length) return "<p>Ingen oppdrag akkurat nå.</p>";
+  const rows = items.map(o => `<tr><td><b>${esc(o.title)}</b><br><span style="opacity:.75">${esc(o.why)}</span><br><span style="opacity:.6">Effekt: ${esc(o.effect)}</span><br><span style="opacity:.6">Forbereder: ${esc(o.prepare)}</span></td><td>${esc(o.helper)}</td><td class="${o.status === "apen" ? "st-warn" : (o.status === "avvist" ? "st-paused" : "st-ok")}">${OPP_STATUS[o.status]}</td><td>${o.status === "apen" ? `<button class="go opp" data-id="${esc(o.id)}" data-s="godkjent">Godkjenn</button> <button class="go opp" data-id="${esc(o.id)}" data-s="avvist">Avvis</button>` : (o.status === "godkjent" ? `<button class="go opp" data-id="${esc(o.id)}" data-s="ferdig">Ferdig</button>` : "")}</td></tr>`).join("");
+  return `<table><tr><th>Oppdrag</th><th>Hjelper</th><th>Status</th><th></th></tr>${rows}</table>`;
+}
+function bindOppdrag(helper){
+  const body = document.getElementById("rpbody");
+  body.querySelectorAll("button.opp").forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    const k = lsGet(), h = {"content-type": "application/json"}; if(k) h["x-atlas-key"] = k;
+    try{ await fetch(BASE + "/api/oppdrag/status", {method: "POST", headers: h, body: JSON.stringify({id: b.dataset.id, status: b.dataset.s})}); }catch(_){}
+    try{ LAST_OPPDRAG = await getJson("/api/oppdrag"); }catch(_){}
+    body.innerHTML = oppdragHtml(helper); bindOppdrag(helper);
+    render(buildNodes(await getJson("/api/coordinator/agents").catch(() => []), LAST_TASKS));
+  });
+}
+function openOppdrag(helper){
+  const box = document.getElementById("rp"), body = document.getElementById("rpbody");
+  document.querySelector("#rp h2").textContent = helper ? "Oppdrag · " + helper : "Oppdrag";
+  box.hidden = false;
+  if(!LAST_OPPDRAG){ body.textContent = "Ingen oppdrag ennå. Skriv inn koden og trykk Oppdater."; return; }
+  body.innerHTML = oppdragHtml(helper); bindOppdrag(helper);
+}
+
 // Oppdater: kjør gull + rapport på nytt, last siden, vis morgenoppdateringen.
 async function doUpdate(){
   const btn = document.getElementById("upd"), box = document.getElementById("rp"), body = document.getElementById("rpbody");
@@ -356,7 +392,7 @@ async function doUpdate(){
     document.querySelector("#rp h2").textContent = "Oppdatering";
     const r = await fetch(BASE + "/api/coordinator/briefing", {headers: k ? {"x-atlas-key": k} : {}, cache: "no-store"});
     if(r.status === 401){ body.innerHTML = keyForm("Skriv inn koden"); const go = document.getElementById("rpgo"); if(go) go.onclick = () => { lsSet(document.getElementById("rpkey").value.trim()); doUpdate(); }; }
-    else { const j = await r.json(); body.innerHTML = `<pre>${esc(j.data.tekst)}</pre>`; }
+    else { const j = await r.json(); try{ LAST_OPPDRAG = await getJson("/api/oppdrag"); }catch(_){} const open = LAST_OPPDRAG ? LAST_OPPDRAG.items.filter(o => o.status === "apen") : []; body.innerHTML = `<pre>${esc(j.data.tekst)}</pre>` + (LAST_OPPDRAG ? `<h3>Nye oppdrag til medhjelperne (${open.length})</h3>` + oppdragHtml("") : ""); bindOppdrag(""); }
     box.hidden = false;
   }catch(e){ body.textContent = "Kunne ikke hente oppdateringen."; box.hidden = false; }
   btn.disabled = false; btn.textContent = "Oppdater";
