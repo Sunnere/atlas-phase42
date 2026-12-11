@@ -80,6 +80,32 @@ function generate(latest) {
     add("Drift", `haster:${gmail.counts.haster}`, 1, `${gmail.counts.haster} haster-e-post venter`, "Markert som haster i innboksen.", "Rask respons på det som haster.", "Sammendrag og svarutkast (ikke sendt).");
   }
 
+  const provisjon = res(latest, "provisjon");
+  if (provisjon) {
+    for (const t of (provisjon.top || []).slice(0, 2)) {
+      add("Innhold", `promoter:${slug(t.name)}:${provisjon.period ? provisjon.period.to.slice(0, 7) : ""}`, 2, `Promoter ${t.name} i BonusShop`,
+        `${t.name} ga ${Math.round(t.commission)} kr i provisjon siste 30 dager (${t.clicks} klikk).`,
+        "Merket som allerede tjener penger gir mest igjen for ny trafikk.", "3 til 5 posttekster om merket som ideer i Buffer (ikke publisert).");
+    }
+    for (const f of provisjon.flags.filter((x) => x.typ === "ingen_salg").slice(0, 3)) {
+      add("Drift", `ingensalg:${slug(f.merke)}`, 3, `Sjekk lenken til ${f.merke}`, f.tekst, "Mange klikk uten salg kan bety død lenke, feil sporing eller dårlig tilbud.", "Sjekk av sporingslenke og landingsside.");
+    }
+  }
+
+  const kostnad = res(latest, "kostnad");
+  if (kostnad) {
+    for (const f of kostnad.flags.filter((x) => x.typ === "kutt").slice(0, 5)) {
+      add("Drift", `kutt:${slug(f.navn)}`, 2, `Vurder å kutte ${f.navn}`, f.tekst, "Hver krone spart i faste kostnader går rett på bunnlinjen.", "Hva som bruker tjenesten og hvordan den stoppes trygt.");
+    }
+  }
+
+  const cashflow = res(latest, "cashflow");
+  if (cashflow) {
+    for (const f of cashflow.flags.filter((x) => x.typ === "underskudd" || x.typ === "moms")) {
+      add("Drift", `cashflow:${f.typ}`, 1, f.typ === "moms" ? "Momsgrensen nærmer seg" : "Faste kostnader over faste inntekter", f.tekst, "Gir tid til å handle før det blir et problem.", "Oversikt over inntekter og kostnader med forslag.");
+    }
+  }
+
   out.sort((a, b) => a.prio - b.prio || a.helper.localeCompare(b.helper));
   return out;
 }
