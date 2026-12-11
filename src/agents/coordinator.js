@@ -15,6 +15,8 @@ const { assessBooking, checkBooking } = require("./handlers/bookingAgent");
 const { assessProvisjon, checkProvisjon } = require("./handlers/provisjonAgent");
 const { assessKostnad, checkKostnad } = require("./handlers/kostnadAgent");
 const { assessCashflow, checkCashflow, SOURCE_TYPES: CASHFLOW_SOURCES } = require("./handlers/cashflowAgent");
+const { agents: funnAgents } = require("./handlers/funnAgent");
+const { assessInvestering, checkInvestering, SOURCE_TYPES: INVEST_SOURCES } = require("./handlers/investeringAgent");
 const store = require("./store");
 
 const tasks = new Map();
@@ -38,7 +40,10 @@ const handlers = {
   kostnad: (payload) => assessKostnad(payload),
   // Cashflow leser koordinatorens lager; payload brukes ikke.
   cashflow: () => assessCashflow(store.getLatest()),
+  investering: () => assessInvestering(store.getLatest()),
 };
+// Funn-agenter (vekst, leads, partner, eiendom, reise, bvvekst) bruker samme mal.
+for (const [t, a] of Object.entries(funnAgents)) handlers[t] = (payload) => a.assess(payload);
 
 const RATINGS = ["GRØNN", "ORANSJE", "RØD", "GRÅ (for kort historikk)"];
 
@@ -81,6 +86,10 @@ function check(type, result) {
     problems.push(...checkProvisjon(result));
   } else if (type === "kostnad") {
     problems.push(...checkKostnad(result));
+  } else if (funnAgents[type]) {
+    problems.push(...funnAgents[type].check(result));
+  } else if (type === "investering") {
+    problems.push(...checkInvestering(result));
   } else if (type === "cashflow") {
     problems.push(...checkCashflow(result));
   } else if (type === "gold") {
@@ -110,6 +119,8 @@ async function run(task) {
     store.record(task);
     // Nye tall fra en kilde gir ny cashflow-prognose.
     if (task.status === "done" && CASHFLOW_SOURCES.includes(task.type)) submit("cashflow", {});
+    // Gull kjøres hvert 15. minutt; investering oppdateres bare når fond eller trading endres.
+    if (task.status === "done" && INVEST_SOURCES.includes(task.type) && task.type !== "gold") submit("investering", {});
   }
 }
 
