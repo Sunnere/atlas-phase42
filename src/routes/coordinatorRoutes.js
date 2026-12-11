@@ -106,4 +106,12 @@ function setupCoordinatorRoutes(app) {
   });
 }
 
-module.exports = { setupCoordinatorRoutes };
+// Eldre POST-endepunkter (risk, webhooks, optimize, patterns, orchestrate) får samme nøkkelregel.
+const LEGACY_POST = ["/api/optimize", "/api/patterns/record", "/api/orchestrate", "/api/risk/assess", "/api/webhooks/"];
+function lockLegacyPosts(req, res, next) {
+  if (req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS") return next();
+  if (!LEGACY_POST.some((p) => (p.endsWith("/") ? req.path.startsWith(p) : req.path === p))) return next();
+  return requirePostKey(req, res, next);
+}
+
+module.exports = { setupCoordinatorRoutes, requirePostKey, lockLegacyPosts };
