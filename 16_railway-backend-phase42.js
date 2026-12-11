@@ -26,6 +26,7 @@ app.use((req, res, next) => {
 });
 
 app.use(express.json());
+app.use(require("./src/routes/coordinatorRoutes").lockLegacyPosts);
 
 // ============================================================
 // REST OF CODE
