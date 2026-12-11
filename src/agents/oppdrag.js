@@ -99,6 +99,14 @@ function generate(latest) {
     }
   }
 
+  // Funn fra research-agentene (leads, partnere, vekst osv.) med medhjelper og høy score.
+  const { agents: funnAgents } = require("./handlers/funnAgent");
+  for (const [t, a] of Object.entries(funnAgents)) {
+    for (const o of a.oppdrag(res(latest, t))) {
+      add(o.helper, `${t}:${slug(o.key)}`, o.prio, o.title, o.why, "Funnet av agenten med høy score.", o.helper === "Salg" ? "Utkast til e-post i Gmail (ikke sendt)." : o.helper === "Innhold" ? "3 til 5 posttekster som ideer i Buffer (ikke publisert)." : "Kort plan for hva som må gjøres.");
+    }
+  }
+
   const cashflow = res(latest, "cashflow");
   if (cashflow) {
     for (const f of cashflow.flags.filter((x) => x.typ === "underskudd" || x.typ === "moms")) {

@@ -1,8 +1,8 @@
 {
   "fronter": {
-    "taskId": "f96183b2-413f-43f7-8c46-6aa140457fb3",
+    "taskId": "29e3e02d-6aba-490a-8b51-7333d13b586b",
     "status": "done",
-    "finishedAt": "2026-11-29T22:58:14.726Z",
+    "finishedAt": "2026-12-11T22:32:29.899Z",
     "check": {
       "ok": true,
       "problems": []
@@ -39,9 +39,9 @@
     }
   },
   "sosial": {
-    "taskId": "d0c84d87-6dba-4a7f-adc2-fa254f0f68c2",
+    "taskId": "65968882-6b1e-46d2-b595-2bf112ed266e",
     "status": "done",
-    "finishedAt": "2026-11-29T22:58:14.262Z",
+    "finishedAt": "2026-12-11T22:32:31.454Z",
     "check": {
       "ok": true,
       "problems": []
@@ -77,9 +77,9 @@
     }
   },
   "okonomi": {
-    "taskId": "179158f8-9267-4e70-a553-fa39018b78c3",
+    "taskId": "eeb67086-e841-41c0-80f6-92897b7f3463",
     "status": "done",
-    "finishedAt": "2026-11-29T22:58:13.796Z",
+    "finishedAt": "2026-12-11T22:32:30.881Z",
     "check": {
       "ok": true,
       "problems": []
@@ -103,9 +103,9 @@
     }
   },
   "trading": {
-    "taskId": "229cd6a9-c3ce-4889-80ac-0775dc3b9183",
+    "taskId": "d552e785-b34f-4449-901a-88d96801d261",
     "status": "done",
-    "finishedAt": "2026-11-29T22:58:13.333Z",
+    "finishedAt": "2026-12-11T22:32:31.899Z",
     "check": {
       "ok": true,
       "problems": []
@@ -176,9 +176,9 @@
     }
   },
   "booking": {
-    "taskId": "dd447b3f-3a03-4c0c-9721-3377e19fbb1e",
+    "taskId": "54200680-5dac-49a5-807d-e6b27ecaddbf",
     "status": "done",
-    "finishedAt": "2026-11-29T22:58:12.853Z",
+    "finishedAt": "2026-12-11T22:32:29.521Z",
     "check": {
       "ok": true,
       "problems": []
@@ -255,6 +255,222 @@
         }
       ],
       "source": "Gmail + nettsjekk"
+    }
+  },
+  "regnskap": {
+    "taskId": "31012419-244b-4f69-87c2-6c14ac0dd4bd",
+    "status": "done",
+    "finishedAt": "2026-12-11T22:32:29.370Z",
+    "check": {
+      "ok": true,
+      "problems": []
+    },
+    "result": {
+      "type": "income",
+      "amount": 3272.5,
+      "date": "2026-02-27",
+      "source": "Airbnb",
+      "category": "Utleieinntekt (kortidsutleie)",
+      "needsReview": false,
+      "notes": [
+        "Momsgrensen (50 000 kr) gjelder akkumulert omsetning per år. Følges opp samlet, ikke per postering."
+      ]
+    }
+  },
+  "cashflow": {
+    "taskId": "f03d6329-29d2-4e8e-bfbc-4ce6d0e2a301",
+    "status": "done",
+    "finishedAt": "2026-12-11T22:32:30.882Z",
+    "check": {
+      "ok": true,
+      "problems": []
+    },
+    "result": {
+      "asOf": "2026-12-11T22:32:30.882Z",
+      "monthly": {
+        "inNok": 0,
+        "mrrNok": 0,
+        "affiliateNok": 0,
+        "costNok": 0,
+        "netNok": 0
+      },
+      "forecast": {
+        "d30": 0,
+        "d90": 0
+      },
+      "ytdNok": 10,
+      "vat": {
+        "limit": 50000,
+        "monthsLeft": null,
+        "percent": 0
+      },
+      "lastBookkeeping": null,
+      "sources": {
+        "stripe": null,
+        "provisjon": null,
+        "kostnad": null,
+        "okonomi": "2026-12-11T22:32:30.881Z",
+        "regnskap": "2026-12-11T22:32:29.370Z"
+      },
+      "missing": [
+        "Stripe-abonnementer",
+        "Provisjon",
+        "Kostnader"
+      ],
+      "flags": [
+        {
+          "typ": "mangler",
+          "tekst": "Mangler tall fra: Stripe-abonnementer, Provisjon, Kostnader"
+        }
+      ],
+      "note": "Fremskriving av dagens nivå. Engangsinntekter er ikke med."
+    }
+  },
+  "fund": {
+    "taskId": "e269b166-7cfe-4b6b-9608-6a6dc070b066",
+    "status": "done",
+    "finishedAt": "2026-12-11T22:32:29.402Z",
+    "check": {
+      "ok": true,
+      "problems": []
+    },
+    "result": {
+      "name": "Falt",
+      "rating": "RØD",
+      "start": "2020-01",
+      "end": "2023-04",
+      "months": 39,
+      "total": -32.427095093971694,
+      "ann": -11.361512828387088,
+      "vol": 3.0564315594525006e-14,
+      "mdd": -32.427095093971694,
+      "note": "Kun kursavkastning, uten utbytte. Sorteringsverktøy, ikke kjøpsråd."
+    }
+  },
+  "investering": {
+    "taskId": "956baccc-564a-4de5-b014-4520176daa12",
+    "status": "done",
+    "finishedAt": "2026-12-11T22:32:31.900Z",
+    "check": {
+      "ok": true,
+      "problems": []
+    },
+    "result": {
+      "asOf": "2026-12-11T22:32:31.899Z",
+      "funds": [
+        {
+          "name": "Falt",
+          "rating": "RØD",
+          "ann": -11.4,
+          "mdd": -32.4,
+          "vol": 0
+        }
+      ],
+      "green": [],
+      "best": {
+        "name": "Falt",
+        "ann": -11.4
+      },
+      "gold": null,
+      "trading": {
+        "roboPct": -4.7,
+        "spyPct": -4.1,
+        "positions": 2
+      },
+      "missing": [
+        "Gull"
+      ],
+      "flags": [
+        {
+          "typ": "rød",
+          "tekst": "Negativ avkastning over perioden: Falt"
+        },
+        {
+          "typ": "robot",
+          "tekst": "Aksjeroboten (-4.7 %) ligger bak S&P 500 (-4.1 %) på papirkontoen"
+        },
+        {
+          "typ": "mangler",
+          "tekst": "Mangler tall fra: Gull"
+        }
+      ],
+      "note": "Sorteringsverktøy basert på historiske kurser. Ikke kjøpsråd."
+    }
+  },
+  "gmail": {
+    "taskId": "f014b34d-a3d7-4cef-bed7-ea052af71f12",
+    "status": "done",
+    "finishedAt": "2026-12-11T22:32:29.412Z",
+    "check": {
+      "ok": true,
+      "problems": []
+    },
+    "result": {
+      "counts": {
+        "haster": 1,
+        "partner": 1,
+        "info": 1,
+        "total": 3
+      },
+      "haster": [
+        {
+          "from": "security@bank.no",
+          "subject": "Bekreft innlogging",
+          "date": "2026-10-13"
+        }
+      ],
+      "partner": [
+        {
+          "from": "notice@adtraction.com",
+          "subject": "Godkjent: CS Megastore",
+          "date": "2026-10-13"
+        }
+      ],
+      "info": [
+        {
+          "from": "kontakt@curli.no",
+          "subject": "Ny kampanje",
+          "date": "2026-10-12"
+        }
+      ],
+      "note": "Sikkerhetsvarsler og penger flagges, aldri konklusjon. Roy avgjør selv."
+    }
+  },
+  "calendar": {
+    "taskId": "af92e22f-ca47-4897-a31f-74e73e252b79",
+    "status": "done",
+    "finishedAt": "2026-12-11T22:32:29.433Z",
+    "check": {
+      "ok": true,
+      "problems": []
+    },
+    "result": {
+      "windowHours": 48,
+      "upcoming": [
+        {
+          "summary": "Airbnb – gjest",
+          "start": "2026-10-14T13:00:00.000Z",
+          "end": "2026-10-14T18:00:00.000Z",
+          "airbnb": true
+        },
+        {
+          "summary": "Møte",
+          "start": "2026-10-14T16:00:00.000Z",
+          "end": "2026-10-14T17:00:00.000Z",
+          "airbnb": false
+        }
+      ],
+      "conflicts": [
+        {
+          "a": "Airbnb – gjest",
+          "b": "Møte",
+          "start": "2026-10-14T16:00:00.000Z"
+        }
+      ],
+      "counts": {
+        "upcoming": 2,
+        "conflicts": 1
+      }
     }
   }
 }

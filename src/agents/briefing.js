@@ -42,6 +42,11 @@ function buildBriefing(latest, now = new Date()) {
   if (okonomi) {
     for (const f of okonomi.flags.filter((x) => x.typ === "moms")) todo.push({ typ: "moms", tekst: f.tekst });
   }
+  const { agents: funnAgents, FUNN_TYPES } = require("./handlers/funnAgent");
+  for (const t of Object.keys(funnAgents)) {
+    const r = latest[t] && latest[t].result;
+    if (r) for (const f of r.flags) todo.push({ typ: t, tekst: `${FUNN_TYPES[t]}: ${f.tekst}` });
+  }
   if (cashflow) {
     for (const f of cashflow.flags.filter((x) => x.typ === "underskudd" || x.typ === "moms" || x.typ === "forfalt")) todo.push({ typ: "cashflow", tekst: f.tekst });
   }
