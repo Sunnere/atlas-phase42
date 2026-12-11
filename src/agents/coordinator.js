@@ -12,6 +12,9 @@ const { assessSosial, checkSosial } = require("./handlers/sosialAgent");
 const { assessOkonomi, checkOkonomi } = require("./handlers/okonomiAgent");
 const { assessTrading, checkTrading } = require("./handlers/tradingAgent");
 const { assessBooking, checkBooking } = require("./handlers/bookingAgent");
+const { assessProvisjon, checkProvisjon } = require("./handlers/provisjonAgent");
+const { assessKostnad, checkKostnad } = require("./handlers/kostnadAgent");
+const { assessCashflow, checkCashflow, SOURCE_TYPES: CASHFLOW_SOURCES } = require("./handlers/cashflowAgent");
 const store = require("./store");
 
 const tasks = new Map();
@@ -31,6 +34,10 @@ const handlers = {
   okonomi: (payload) => assessOkonomi(payload),
   trading: (payload) => assessTrading(payload),
   booking: (payload) => assessBooking(payload),
+  provisjon: (payload) => assessProvisjon(payload),
+  kostnad: (payload) => assessKostnad(payload),
+  // Cashflow leser koordinatorens lager; payload brukes ikke.
+  cashflow: () => assessCashflow(store.getLatest()),
 };
 
 const RATINGS = ["GRØNN", "ORANSJE", "RØD", "GRÅ (for kort historikk)"];
@@ -70,6 +77,12 @@ function check(type, result) {
     problems.push(...checkSosial(result));
   } else if (type === "fronter") {
     problems.push(...checkFronter(result));
+  } else if (type === "provisjon") {
+    problems.push(...checkProvisjon(result));
+  } else if (type === "kostnad") {
+    problems.push(...checkKostnad(result));
+  } else if (type === "cashflow") {
+    problems.push(...checkCashflow(result));
   } else if (type === "gold") {
     problems.push(...checkGold(result));
   }
@@ -93,7 +106,11 @@ async function run(task) {
     task.error = err.message;
   }
   task.finishedAt = new Date().toISOString();
-  if (task.status === "done" || task.status === "needs_review") store.record(task);
+  if (task.status === "done" || task.status === "needs_review") {
+    store.record(task);
+    // Nye tall fra en kilde gir ny cashflow-prognose.
+    if (task.status === "done" && CASHFLOW_SOURCES.includes(task.type)) submit("cashflow", {});
+  }
 }
 
 function submit(type, payload) {

@@ -100,12 +100,12 @@ footer{position:absolute;bottom:14px;left:0;right:0;text-align:center;color:var(
 // Samme origin når siden serveres fra atlas; ellers peker vi på produksjon.
 const BASE = location.protocol.startsWith("http") ? "" : "https://atlas.bonusvarsel.no";
 const REFRESH_MS = 60000;
-const SLOTS = 16;
+const SLOTS = 24;
 const MIN_SLOTS = 8;
 let LAST_TASKS = [];
 let LAST_OPPDRAG = null;
 const HELPERS = ["Salg", "Innhold", "Drift"];
-const DISPLAY = {risk: "Risk-agent", regnskap: "Regnskap", fund: "Fond-monitor", gmail: "Gmail", calendar: "Kalender", gold: "Gull-agent", stripe: "Stripe", rapport: "ATLAS Rapport", fronter: "Fronter", sosial: "Sosiale medier", okonomi: "Økonomi", trading: "Trading", booking: "AI-booking"};
+const DISPLAY = {risk: "Risk-agent", regnskap: "Regnskap", fund: "Fond-monitor", gmail: "Gmail", calendar: "Kalender", gold: "Gull-agent", stripe: "Stripe", rapport: "ATLAS Rapport", fronter: "Fronter", sosial: "Sosiale medier", okonomi: "Økonomi", trading: "Trading", booking: "AI-booking", provisjon: "Provisjon", kostnad: "Kostnader", cashflow: "Cashflow"};
 // Planlagte agenter fra veikartet; vises stiplet til de er registrert i koordinatoren.
 const PLANNED = ["Regnskap", "Fond-monitor", "Stripe", "Kalender", "Adtraction", "Morgenbrief"];
 const TASK_STATE = {queued: "working", running: "working", done: "ok", needs_review: "waiting", failed: "error"};
@@ -156,6 +156,18 @@ function taskText(t){
   if(t.type === "fund" && t.result && t.result.batch && t.status !== "failed"){
     const top = t.result.funds[0];
     return t.result.counts.funds + " fond · best " + top.name + " " + top.ann.toFixed(1) + " %/år";
+  }
+  if(t.type === "cashflow" && t.result && t.result.monthly && t.status !== "failed"){
+    const m = t.result.monthly;
+    return "Netto " + m.netNok.toLocaleString("no-NO") + " kr/mnd" + (t.result.missing.length ? " · mangler " + t.result.missing.length : "");
+  }
+  if(t.type === "provisjon" && t.result && t.result.totals && t.status !== "failed"){
+    const x = t.result.totals;
+    return Math.round(x.commissionNok).toLocaleString("no-NO") + " kr · " + x.earning + " merker tjener";
+  }
+  if(t.type === "kostnad" && t.result && t.result.totals && t.status !== "failed"){
+    const x = t.result.totals;
+    return x.monthlyNok.toLocaleString("no-NO") + " kr/mnd · " + x.cutCandidates + " å kutte";
   }
   if(t.status === "failed") return "Feil: " + (t.error || "ukjent");
   if(t.status === "needs_review") return "Svar må kontrolleres";

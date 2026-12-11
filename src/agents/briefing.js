@@ -18,6 +18,9 @@ function buildBriefing(latest, now = new Date()) {
   const okonomi = latest.okonomi && latest.okonomi.result ? latest.okonomi.result : null;
   const trading = latest.trading && latest.trading.result ? latest.trading.result : null;
   const booking = latest.booking && latest.booking.result ? latest.booking.result : null;
+  const cashflow = latest.cashflow && latest.cashflow.result ? latest.cashflow.result : null;
+  const provisjon = latest.provisjon && latest.provisjon.result ? latest.provisjon.result : null;
+  const kostnad = latest.kostnad && latest.kostnad.result ? latest.kostnad.result : null;
 
   const todo = [];
   if (gmail) {
@@ -38,6 +41,9 @@ function buildBriefing(latest, now = new Date()) {
   }
   if (okonomi) {
     for (const f of okonomi.flags.filter((x) => x.typ === "moms")) todo.push({ typ: "moms", tekst: f.tekst });
+  }
+  if (cashflow) {
+    for (const f of cashflow.flags.filter((x) => x.typ === "underskudd" || x.typ === "moms" || x.typ === "forfalt")) todo.push({ typ: "cashflow", tekst: f.tekst });
   }
   if (calendar) {
     for (const c of calendar.conflicts) todo.push({ typ: "kalender", tekst: `Overlapp: ${c.a} / ${c.b}` });
@@ -62,6 +68,9 @@ function buildBriefing(latest, now = new Date()) {
     okonomi: okonomi ? { year: okonomi.year, total: okonomi.total, percent: okonomi.percent, vatLimit: okonomi.vatLimit, sources: okonomi.sources, flags: okonomi.flags, sistOppdatert: latest.okonomi.finishedAt } : null,
     trading: trading ? { roboPct: trading.roboPct, spyPct: trading.spyPct, diffUsd: trading.diffUsd, diffNok: trading.diffNok, totals: trading.totals, positions: trading.positions.length, flags: trading.flags, sistOppdatert: latest.trading.finishedAt } : null,
     booking: booking ? { counts: booking.counts, replyRate: booking.replyRate, products: booking.products.map((x) => ({ name: x.name, ok: x.ok })), flags: booking.flags, sistOppdatert: latest.booking.finishedAt } : null,
+    cashflow: cashflow ? { monthly: cashflow.monthly, forecast: cashflow.forecast, vat: cashflow.vat, missing: cashflow.missing, sistOppdatert: latest.cashflow.finishedAt } : null,
+    provisjon: provisjon ? { totals: provisjon.totals, top: provisjon.top, sistOppdatert: latest.provisjon.finishedAt } : null,
+    kostnad: kostnad ? { totals: kostnad.totals, sistOppdatert: latest.kostnad.finishedAt } : null,
     makeAnnonser: null, // kobles inn når Zernio-post-ID-er lagres i datastore
   };
 
@@ -114,6 +123,15 @@ function renderText(s, todo, mangler, now) {
       const mrr = Object.entries(ab.mrr).map(([c, v]) => `${(v / 100).toFixed(0)} ${c}`).join(" + ") || "0";
       lines.push(`  Abonnement: ${ab.counts.active} aktive, ${mrr} per måned, ${ab.counts.pastDue} forfalt`);
     }
+  }
+  lines.push("");
+
+  lines.push("💰 Cashflow (per måned)");
+  if (!s.cashflow) lines.push("  Ingen data ennå.");
+  else {
+    const m = s.cashflow.monthly;
+    lines.push(`  Inn ${m.inNok} kr (abonnement ${m.mrrNok}, provisjon ${m.affiliateNok}), ut ${m.costNok} kr, netto ${m.netNok} kr. 90 dager: ${s.cashflow.forecast.d90} kr`);
+    if (s.cashflow.missing.length) lines.push(`  Mangler: ${s.cashflow.missing.join(", ")}`);
   }
   lines.push("");
 
