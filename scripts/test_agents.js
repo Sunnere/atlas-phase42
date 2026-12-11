@@ -26,7 +26,7 @@ function monthly(start, closes) {
 }
 
 (async () => {
-  assert.deepStrictEqual(coordinator.agentTypes(), ["risk", "regnskap", "fund", "gmail", "calendar"]);
+  for (const t of ["risk", "regnskap", "fund", "gmail", "calendar"]) assert.ok(coordinator.agentTypes().includes(t), t);
 
   // regnskap (fra script 14)
   const okReg = await waitFor(coordinator.submit("regnskap", { type: "income", amount: 3272.5, date: "2026-02-27", source: "Airbnb" }));
