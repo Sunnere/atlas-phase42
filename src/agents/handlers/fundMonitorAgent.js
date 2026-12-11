@@ -65,4 +65,78 @@ function analyseFund(p) {
   };
 }
 
-module.exports = { analyseFund, rating };
+// Standardliste når serveren henter selv: verdensindeks, USA, teknologi, eiendom (REIT), gull.
+const DEFAULT_SYMBOLS = ["URTH", "SPY", "QQQ", "VNQ", "GLD"];
+const TS_ENDPOINT = "https://api.twelvedata.com/time_series";
+
+function symbolsFromEnv() {
+  const raw = process.env.FUND_SYMBOLS;
+  if (!raw) return DEFAULT_SYMBOLS;
+  const list = raw.split(",").map((x) => x.trim().toUpperCase()).filter((x) => /^[A-Z0-9.\/:-]{1,20}$/.test(x));
+  return list.length ? list.slice(0, 8) : DEFAULT_SYMBOLS;
+}
+
+// Henter månedlige sluttkurser fra Twelve Data. deps gjør testing mulig uten nettverk.
+async function fetchMonthly(symbol, deps = {}) {
+  const fetchFn = deps.fetch || fetch;
+  const apiKey = deps.apiKey || process.env.TWELVE_DATA_API_KEY;
+  if (!apiKey) throw new Error("TWELVE_DATA_API_KEY mangler i miljøet");
+  const url = `${TS_ENDPOINT}?symbol=${encodeURIComponent(symbol)}&interval=1month&outputsize=120&apikey=${encodeURIComponent(apiKey)}`;
+  const res = await fetchFn(url);
+  const j = await res.json();
+  if (!res.ok || j.status === "error" || !Array.isArray(j.values)) throw new Error(`Twelve Data ${symbol}: ` + (j.message || `HTTP ${res.status}`));
+  return j.values
+    .map((v) => ({ date: String(v.datetime || "").slice(0, 7), close: Number(v.close) }))
+    .filter((r) => /^\d{4}-\d{2}$/.test(r.date) && r.close > 0);
+}
+
+function summary(results, errors) {
+  const counts = {};
+  for (const r of results) counts[r.rating] = (counts[r.rating] || 0) + 1;
+  return {
+    batch: true,
+    funds: results.sort((a, b) => b.ann - a.ann),
+    counts: { funds: results.length, errors: errors.length, byRating: counts },
+    errors,
+    note: "Kun kursavkastning, uten utbytte. Sorteringsverktøy, ikke kjøpsråd.",
+  };
+}
+
+// Fond-agenten tar tre former:
+//   { name, closes }            ett fond (som før)
+//   { funds: [{name, closes}] } flere fond i én oppgave
+//   {} eller { symbols: [...] } serveren henter selv månedskurser fra Twelve Data
+async function assessFund(p, deps = {}) {
+  p = p || {};
+  if (typeof p.name === "string" && Array.isArray(p.closes)) return analyseFund(p);
+  const results = [];
+  const errors = [];
+  if (Array.isArray(p.funds)) {
+    for (const f of p.funds.slice(0, 30)) {
+      try { results.push(analyseFund(f)); } catch (err) { errors.push({ name: f && f.name, error: err.message }); }
+    }
+  } else {
+    const symbols = Array.isArray(p.symbols) && p.symbols.length ? p.symbols.slice(0, 8).map(String) : symbolsFromEnv();
+    for (const sym of symbols) {
+      try { results.push(analyseFund({ name: sym, closes: await fetchMonthly(sym, deps) })); } catch (err) { errors.push({ name: sym, error: err.message }); }
+    }
+  }
+  if (!results.length) throw new Error("ingen fond kunne analyseres: " + errors.map((e) => `${e.name}: ${e.error}`).slice(0, 3).join(" | "));
+  return summary(results, errors);
+}
+
+function checkFund(result) {
+  const problems = [];
+  if (!result || typeof result !== "object") return ["tomt svar"];
+  const list = result.batch ? result.funds : [result];
+  if (!Array.isArray(list) || !list.length) return ["ingen fond i svaret"];
+  for (const f of list) {
+    if (!RATINGS.includes(f.rating)) problems.push(`${f.name}: rating ugyldig`);
+    if (!Number.isFinite(f.ann)) problems.push(`${f.name}: annualisert avkastning ugyldig`);
+  }
+  return problems;
+}
+
+const RATINGS = ["GRØNN", "ORANSJE", "RØD", "GRÅ (for kort historikk)"];
+
+module.exports = { analyseFund, assessFund, checkFund, rating, fetchMonthly, DEFAULT_SYMBOLS };

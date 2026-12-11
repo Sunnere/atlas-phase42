@@ -1,7 +1,7 @@
 const crypto = require("crypto");
 const { getRiskAgent } = require("./riskAgentInstance");
 const { assessRegnskap } = require("./handlers/regnskapAgent");
-const { analyseFund } = require("./handlers/fundMonitorAgent");
+const { assessFund, checkFund } = require("./handlers/fundMonitorAgent");
 const { assessGmail } = require("./handlers/gmailAgent");
 const { assessCalendar } = require("./handlers/calendarAgent");
 const { analyseGold, checkGold } = require("./handlers/goldAgent");
@@ -20,7 +20,7 @@ const tasks = new Map();
 const handlers = {
   risk: (payload) => getRiskAgent().assessTransaction(payload),
   regnskap: (payload) => assessRegnskap(payload),
-  fund: (payload) => analyseFund(payload),
+  fund: (payload) => assessFund(payload),
   gmail: (payload) => assessGmail(payload),
   calendar: (payload) => assessCalendar(payload),
   gold: (payload) => analyseGold(payload),
@@ -44,12 +44,14 @@ function check(type, result) {
     if (!Number.isFinite(result.riskScore) || result.riskScore < 0 || result.riskScore > 100) problems.push("riskScore mangler eller er ugyldig");
     if (!["low", "medium", "high"].includes(result.riskLevel)) problems.push("riskLevel ugyldig");
     if (typeof result.recommendation !== "string") problems.push("recommendation mangler");
+  } else if (type === "regnskap" && result.batch) {
+    if (!result.counts || !Number.isFinite(result.counts.postings)) problems.push("antall posteringer mangler");
+    if (!result.totals || !Number.isFinite(result.totals.income) || !Number.isFinite(result.totals.expense)) problems.push("summer mangler");
   } else if (type === "regnskap") {
     if (!["income", "expense"].includes(result.type)) problems.push("type ugyldig");
     if (typeof result.category !== "string" || !result.category) problems.push("kategori mangler");
   } else if (type === "fund") {
-    if (!RATINGS.includes(result.rating)) problems.push("rating ugyldig");
-    if (!Number.isFinite(result.ann)) problems.push("annualisert avkastning ugyldig");
+    problems.push(...checkFund(result));
   } else if (type === "gmail") {
     if (!result.counts || !Number.isFinite(result.counts.total)) problems.push("counts mangler");
   } else if (type === "calendar") {

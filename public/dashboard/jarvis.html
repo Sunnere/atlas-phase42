@@ -142,6 +142,21 @@ function taskText(t){
     const c = t.result.counts;
     return c.ok + " i orden" + (c.error ? " · " + c.error + " feil" : "") + (c.warn ? " · " + c.warn + " obs" : "");
   }
+  if(t.type === "stripe" && t.result && t.result.counts && t.status !== "failed"){
+    const sub = t.result.subscriptions;
+    const mrr = sub && sub.mrr ? Object.entries(sub.mrr).map(([c, v]) => Math.round(v / 100).toLocaleString("no-NO") + " " + c).join(" + ") : "";
+    const base = t.result.counts.succeeded + " betalt siste døgn";
+    if(!sub || !sub.reported) return base;
+    return sub.counts.active + " abonnement" + (mrr ? " · " + mrr + "/mnd" : "") + (sub.counts.pastDue ? " · " + sub.counts.pastDue + " forfalt" : "");
+  }
+  if(t.type === "regnskap" && t.result && t.result.batch && t.status !== "failed"){
+    const x = t.result.totals;
+    return "Inn " + Math.round(x.income).toLocaleString("no-NO") + " · ut " + Math.round(x.expense).toLocaleString("no-NO") + " kr" + (t.result.counts.needsReview ? " · " + t.result.counts.needsReview + " å sjekke" : "");
+  }
+  if(t.type === "fund" && t.result && t.result.batch && t.status !== "failed"){
+    const top = t.result.funds[0];
+    return t.result.counts.funds + " fond · best " + top.name + " " + top.ann.toFixed(1) + " %/år";
+  }
   if(t.status === "failed") return "Feil: " + (t.error || "ukjent");
   if(t.status === "needs_review") return "Svar må kontrolleres";
   if(t.status === "done") return "Sist: ferdig";

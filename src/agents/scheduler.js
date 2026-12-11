@@ -1,12 +1,17 @@
-// Timer for koordinatoren. Kjører bare agenter som henter sine data selv (i dag: gull).
+// Timer for koordinatoren. Kjører bare agenter som henter sine data selv (gull, rapport, fond).
 // Gmail, Kalender, Regnskap og Fond får data fra planlagte oppgaver i Claude og sendes via POST /api/coordinator/tasks.
 
 const GOLD_EVERY_MINUTES = 15;
 const RAPPORT_EVERY_MINUTES = 5;
+// Fond: månedskurser endrer seg lite, så én gang i døgnet holder (kl. 06:05 UTC).
+const FUND_HOUR_UTC = 6;
+const FUND_MINUTE = 5;
 
 function startScheduler(submit, { intervalMs = 60 * 1000 } = {}) {
   let lastSlot = null;
   let lastRapportSlot = null;
+  let lastFundDay = null;
+  const fundOn = process.env.FUND_SCHEDULER !== "off";
 
   function tick(now = new Date()) {
     const slot = Math.floor(now.getTime() / 60000);
@@ -18,13 +23,19 @@ function startScheduler(submit, { intervalMs = 60 * 1000 } = {}) {
       lastRapportSlot = slot;
       submit("rapport", {});
     }
+    const day = now.toISOString().slice(0, 10);
+    if (fundOn && now.getUTCHours() === FUND_HOUR_UTC && now.getUTCMinutes() === FUND_MINUTE && day !== lastFundDay) {
+      lastFundDay = day;
+      submit("fund", {});
+    }
   }
 
   submit("gold", {}); // kjør én gang ved oppstart
   if (process.env.RAPPORT_INSTANCES) submit("rapport", {});
+  if (fundOn) setTimeout(() => submit("fund", {}), 20000).unref?.(); // litt etter gull, så Twelve Data ikke får alt samtidig
   const timer = setInterval(() => tick(), intervalMs);
   if (timer.unref) timer.unref();
   return { tick, stop: () => clearInterval(timer) };
 }
 
-module.exports = { startScheduler, GOLD_EVERY_MINUTES, RAPPORT_EVERY_MINUTES };
+module.exports = { startScheduler, GOLD_EVERY_MINUTES, RAPPORT_EVERY_MINUTES, FUND_HOUR_UTC, FUND_MINUTE };

@@ -54,7 +54,7 @@ function buildBriefing(latest, now = new Date()) {
       ? { counts: calendar.counts, neste48t: calendar.upcoming, konflikter: calendar.conflicts, sistOppdatert: latest.calendar.finishedAt }
       : null,
     stripe: stripe
-      ? { counts: stripe.counts, volume: stripe.volume, refunded: stripe.refunded, flags: stripe.flags, sistOppdatert: latest.stripe.finishedAt }
+      ? { counts: stripe.counts, volume: stripe.volume, refunded: stripe.refunded, flags: stripe.flags, abonnement: stripe.subscriptions || null, sistOppdatert: latest.stripe.finishedAt }
       : null,
     fronter: fronter ? { counts: fronter.counts, byFront: fronter.byFront, attention: fronter.attention, sistOppdatert: latest.fronter.finishedAt } : null,
     rapport: rapport ? { total: rapport.total, instances: rapport.instances, sistOppdatert: latest.rapport.finishedAt } : null,
@@ -109,7 +109,11 @@ function renderText(s, todo, mangler, now) {
   if (!s.stripe) lines.push("  Ingen data ennå.");
   else {
     const vol = Object.entries(s.stripe.volume).map(([c, v]) => `${(v / 100).toFixed(2)} ${c}`).join(", ") || "0";
-    lines.push(`  ${s.stripe.counts.succeeded} vellykkede (${vol}), ${s.stripe.counts.failed} feilet, ${s.stripe.counts.refunds} refusjoner, ${s.stripe.counts.openDisputes} åpne disputer`);
+    lines.push(`  ${s.stripe.counts.succeeded} vellykkede (${vol}), ${s.stripe.counts.failed} feilet, ${s.stripe.counts.refunds} refusjoner, ${s.stripe.counts.openDisputes} åpne disputer`);    const ab = s.stripe.abonnement;
+    if (ab && ab.reported) {
+      const mrr = Object.entries(ab.mrr).map(([c, v]) => `${(v / 100).toFixed(0)} ${c}`).join(" + ") || "0";
+      lines.push(`  Abonnement: ${ab.counts.active} aktive, ${mrr} per måned, ${ab.counts.pastDue} forfalt`);
+    }
   }
   lines.push("");
 
