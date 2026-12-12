@@ -63,6 +63,39 @@ function setupCoordinatorRoutes(app) {
     }
   });
 
+  // ATLAS Rapport sender ferdige saker hit (ATLAS_WEBHOOK_URL + ATLAS_WEBHOOK_KEY i Rapport).
+  // Uten ATLAS_POST_KEY på serveren er dette stengt, siden sakene kan inneholde navn og adresser.
+  app.post("/api/rapport/innkommende", (req, res, next) => {
+    if (!process.env.ATLAS_POST_KEY) return res.status(503).json({ success: false, error: "ATLAS_POST_KEY er ikke satt" });
+    next();
+  }, requirePostKey, (req, res) => {
+    try {
+      const sak = require("../agents/rapportKobling").receive(req.body);
+      res.status(202).json({ success: true, data: { id: sak.id, objektId: sak.objektId || null } });
+    } catch (err) {
+      res.status(400).json({ success: false, error: err.message });
+    }
+  });
+
+  // Objekter (eiendom/hytte) med kontakter per rolle. Bare med dashboard-nøkkel.
+  const dashOnly = (req, res, next) => {
+    if (!process.env.ATLAS_DASH_KEY) return res.status(503).json({ success: false, error: "ATLAS_DASH_KEY er ikke satt" });
+    requireKey(req, res, next);
+  };
+  app.get("/api/objekter", dashOnly, (req, res) => {
+    const rk = require("../agents/rapportKobling");
+    res.set("Cache-Control", "no-store");
+    res.json({ success: true, data: { objekter: rk.objekter(), saker: rk.inbox().slice(0, 50).map(({ summary, ...s }) => s), roller: rk.ROLES } });
+  });
+  app.post("/api/objekter", dashOnly, (req, res) => {
+    try { res.json({ success: true, data: require("../agents/rapportKobling").saveObjekt(req.body) }); }
+    catch (err) { res.status(400).json({ success: false, error: err.message }); }
+  });
+  app.post("/api/objekter/:id/inspeksjon", dashOnly, async (req, res) => {
+    try { res.status(201).json({ success: true, data: await require("../agents/rapportKobling").lagInspeksjon(req.params.id) }); }
+    catch (err) { res.status(/ukjent/.test(err.message) ? 404 : 502).json({ success: false, error: err.message }); }
+  });
+
   // Medhjelpernes oppdrag: lages fra siste agentdata hver gang, status (godkjent/avvist/ferdig) lagres.
   app.get("/api/oppdrag", requireKey, (req, res) => {
     const oppdrag = require("../agents/oppdrag");

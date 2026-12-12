@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ATLAS – Objekter</title>
+<style>
+  body{font-family:-apple-system,Segoe UI,Arial,sans-serif;background:#0b1220;color:#e6edf7;margin:0;padding:16px;max-width:820px;margin:auto}
+  h1{font-size:20px} h2{font-size:16px;margin:22px 0 8px}
+  .card{background:#131c2e;border:1px solid #23314d;border-radius:10px;padding:12px;margin:10px 0}
+  input,select{background:#0b1220;color:#e6edf7;border:1px solid #33456b;border-radius:6px;padding:8px;margin:3px 0;width:100%;box-sizing:border-box}
+  button{background:#2f6fed;color:#fff;border:0;border-radius:6px;padding:8px 12px;margin:4px 4px 0 0;cursor:pointer}
+  button.sec{background:#23314d}
+  .row{display:grid;grid-template-columns:1fr 1fr 1.4fr 0.8fr;gap:6px}
+  .muted{color:#8da2c6;font-size:13px} .bad{color:#ff8a8a} .ok{color:#7ee2a8}
+  a{color:#8cb4ff}
+  @media(max-width:560px){.row{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<h1>🏠 Objekter og mottakere</h1>
+<p class="muted">Hytter, boliger og eiendommer med kontakter per rolle. Ferdige rapporter blir oppdrag i Jarvis, og medhjelperen lager Gmail-utkast til riktige mottakere. Ingenting sendes uten at du sender det selv.</p>
+<div id="lock" class="card" hidden>
+  <p>Skriv inn koden for ATLAS Matrix.</p>
+  <input id="key" type="password" autocomplete="off" placeholder="Kode"><button id="go">Åpne</button>
+  <p id="lockmsg" class="bad"></p>
+</div>
+<div id="main" hidden>
+  <h2>Nytt objekt</h2>
+  <div class="card">
+    <input id="navn" placeholder="Navn, f.eks. Hytte Fjellro 12">
+    <input id="adresse" placeholder="Sted / adresse">
+    <input id="type" placeholder="Type (hytte, leilighet, tomt, minihus)">
+    <input id="pris" placeholder="Prisantydning i NOK" inputmode="numeric">
+    <input id="url" placeholder="Lenke til annonse (https://…)">
+    <p class="muted">Kontakter (navn, e-post, rolle, språk):</p>
+    <div id="kontakter"></div>
+    <button class="sec" id="addk">+ kontakt</button>
+    <button id="lagre">Lagre objekt</button>
+    <p id="msg"></p>
+  </div>
+  <h2>Objekter</h2>
+  <div id="liste" class="muted">Henter …</div>
+  <h2>Siste rapporter fra ATLAS Rapport</h2>
+  <div id="saker" class="muted"></div>
+</div>
+<script>
+const BASE = location.protocol.startsWith("http") ? "" : "https://atlas.bonusvarsel.no";
+const KEYNAME = "atlas_dash_key";
+let ROLES = ["kunde","selger","vaktmester","eier","advokat","megler","annet"];
+const KIND = {defect: "Feilmelding", inspection: "Inspeksjon", documents: "Dokumentsjekk", meeting: "Møte"};
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const key = () => { try{ return localStorage.getItem(KEYNAME) || ""; }catch(e){ return ""; } };
+const setKey = (v) => { try{ localStorage.setItem(KEYNAME, v); }catch(e){} };
+async function api(path, opt = {}){
+  const r = await fetch(BASE + path, {...opt, cache: "no-store", headers: {"content-type": "application/json", "x-atlas-key": key()}});
+  if(r.status === 401){ setKey(""); showLock("Feil kode"); throw new Error("401"); }
+  const j = await r.json().catch(() => ({}));
+  if(!r.ok) throw new Error(j.error || ("HTTP " + r.status));
+  return j.data;
+}
+function showLock(m){ document.getElementById("main").hidden = true; document.getElementById("lock").hidden = false; document.getElementById("lockmsg").textContent = m || ""; }
+document.getElementById("go").onclick = () => { setKey(document.getElementById("key").value.trim()); load(); };
+
+function kontaktRad(k = {}){
+  const d = document.createElement("div"); d.className = "row";
+  d.innerHTML = `<input placeholder="Navn" value="${esc(k.navn)}"><input placeholder="E-post" value="${esc(k.epost)}"><select>${ROLES.map((r) => `<option${r === k.rolle ? " selected" : ""}>${r}</option>`).join("")}</select><select><option value="no">norsk</option><option value="en"${k.sprak === "en" ? " selected" : ""}>engelsk</option></select>`;
+  document.getElementById("kontakter").appendChild(d);
+}
+document.getElementById("addk").onclick = () => kontaktRad();
+
+document.getElementById("lagre").onclick = async () => {
+  const msg = document.getElementById("msg");
+  const kontakter = [...document.querySelectorAll("#kontakter .row")].map((r) => { const f = r.querySelectorAll("input,select"); return {navn: f[0].value.trim(), epost: f[1].value.trim(), rolle: f[2].value, sprak: f[3].value}; }).filter((k) => k.navn || k.epost);
+  try{
+    await api("/api/objekter", {method: "POST", body: JSON.stringify({navn: v("navn"), adresse: v("adresse"), type: v("type"), pris: v("pris").replace(/\s/g, ""), url: v("url"), kontakter})});
+    msg.className = "ok"; msg.textContent = "Lagret.";
+    ["navn","adresse","type","pris","url"].forEach((i) => document.getElementById(i).value = "");
+    document.getElementById("kontakter").innerHTML = ""; kontaktRad();
+    load();
+  }catch(e){ msg.className = "bad"; msg.textContent = e.message; }
+};
+const v = (id) => document.getElementById(id).value.trim();
+
+async function inspeksjon(id, btn){
+  btn.disabled = true; btn.textContent = "Lager …";
+  try{
+    const s = await api(`/api/objekter/${encodeURIComponent(id)}/inspeksjon`, {method: "POST"});
+    btn.textContent = "Inspeksjon laget"; load();
+    if(s.guestUrl) prompt("Selgerlenke (kopier og send selv):", s.guestUrl);
+  }catch(e){ btn.disabled = false; btn.textContent = "Prøv igjen"; alert(e.message); }
+}
+
+async function load(){
+  if(!key()) return showLock("");
+  let d;
+  try{ d = await api("/api/objekter"); }catch(e){ if(e.message !== "401") document.getElementById("liste").textContent = e.message; return; }
+  ROLES = d.roller || ROLES;
+  document.getElementById("lock").hidden = true; document.getElementById("main").hidden = false;
+  if(!document.querySelector("#kontakter .row")) kontaktRad();
+  const L = document.getElementById("liste");
+  L.innerHTML = d.objekter.length ? "" : "Ingen objekter ennå.";
+  for(const o of d.objekter){
+    const c = document.createElement("div"); c.className = "card";
+    const saker = (o.saker || []).map((s) => `<div class="muted">${esc(KIND[s.kind] || s.kind)} ${esc(s.id)} · ${s.guestUrl ? `<a href="${esc(s.guestUrl)}" target="_blank" rel="noopener">selgerlenke</a> · <a href="https://wa.me/?text=${encodeURIComponent(s.guestUrl)}" target="_blank" rel="noopener">WhatsApp</a>` : ""}</div>`).join("");
+    c.innerHTML = `<b>${esc(o.navn)}</b> <span class="muted">${esc(o.type)} ${esc(o.adresse)} ${o.pris ? esc(o.pris.toLocaleString("no-NO")) + " kr" : ""}</span>
+      ${o.url ? `<div><a href="${esc(o.url)}" target="_blank" rel="noopener">annonse</a></div>` : ""}
+      <div class="muted">${(o.kontakter || []).map((k) => `${esc(k.rolle)}: ${esc(k.navn)} ${k.epost ? "✉️" : ""}`).join(" · ") || "Ingen kontakter"}</div>${saker}`;
+    const b = document.createElement("button"); b.textContent = "🏠 Lag inspeksjon i ATLAS Rapport"; b.onclick = () => inspeksjon(o.id, b); c.appendChild(b);
+    L.appendChild(c);
+  }
+  const S = document.getElementById("saker");
+  S.innerHTML = d.saker.length ? d.saker.map((s) => `<div class="card"><b>${esc(s.title)}</b> <span class="muted">${esc(KIND[s.kind] || s.kind)} · ${esc(s.instance)} · ${esc((s.receivedAt || "").slice(0, 16).replace("T", " "))}${s.recommendation ? " · " + esc(s.recommendation) : ""}${s.objektId ? " · koblet" : ""}</span></div>`).join("") : "Ingen ennå.";
+}
+load();
+</script>
+</body>
+</html>
