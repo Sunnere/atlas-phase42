@@ -224,6 +224,8 @@ setupCoordinatorRoutes(app);
 if (process.env.COORDINATOR_SCHEDULER !== "off") {
   require("./src/agents/scheduler").startScheduler(require("./src/agents/coordinator").submit);
 }
+// Data fra planlagte oppgaver via GitHub-grenen atlas-feed (krever FEED_GITHUB_TOKEN).
+require("./src/agents/feedPoller").startFeedPoller(require("./src/agents/coordinator"));
 
 
 // Initialize webhook listener with the HTTP server
