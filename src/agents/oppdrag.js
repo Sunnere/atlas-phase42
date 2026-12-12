@@ -114,6 +114,25 @@ function generate(latest) {
     }
   }
 
+  // Ferdige saker fra ATLAS Rapport (siste 30 dager). Utkast til mottakere lages bare når objektet har kontakter.
+  const rk = require("./rapportKobling");
+  const grense = Date.now() - 30 * 86400000;
+  for (const sak of rk.inbox().filter((x) => Date.parse(x.receivedAt) > grense)) {
+    const mott = rk.utsendingFor(sak);
+    const til = mott.length ? `Gmail-utkast til ${[...new Set(mott.map((m) => m.rolle))].join(", ")} (ikke sendt).` : "Ingen kontakter på objektet ennå: legg inn kunde, selger eller vaktmester for å få utkast.";
+    const key = `rapport:${slug(sak.instance)}:${sak.id}`;
+    const rec = String(sak.recommendation || "");
+    if (sak.kind === "defect") {
+      add("Drift", key, sak.urgency === "akutt" ? 1 : 2, `Feilmelding: ${sak.title}`, [sak.fag.length ? "Fag: " + sak.fag.join(", ") : "", sak.place, sak.actions[0] || ""].filter(Boolean).join(" · "), "Rask utbedring hindrer større skade og misfornøyde gjester.", til);
+    } else if (sak.kind === "inspection" || sak.kind === "documents") {
+      const alvor = /UNNG|STOPP|AVOID/i.test(rec) || sak.highRisks > 0;
+      add("Drift", key, alvor ? 1 : 2, `${sak.kind === "inspection" ? "Inspeksjon" : "Dokumentsjekk"}: ${sak.title}${rec ? " – " + rec : ""}`, [sak.highRisks ? sak.highRisks + " høy risiko" : "", sak.missingDocs.length ? sak.missingDocs.length + " dokumenter mangler" : "", sak.place].filter(Boolean).join(" · ") || "Rapport klar.", "Rapporten avgjør om du bør gå videre, forhandle eller la være.", til);
+    } else if (mott.length) {
+      add("Drift", key, 3, `Referat: ${sak.title}`, sak.actions.slice(0, 2).join(" · ") || "Referat klart.", "Alle parter får samme bilde av hva som ble avtalt.", til);
+    }
+    if (out.length && out[out.length - 1].id === `drift:${key}`) out[out.length - 1].rapport = { instance: sak.instance, id: sak.id };
+  }
+
   out.sort((a, b) => a.prio - b.prio || a.helper.localeCompare(b.helper));
   return out;
 }
@@ -142,7 +161,16 @@ function setStatus(latest, id, status) {
 
 // Godkjente oppdrag som en jobb skal lage utkast til. Bare det jobben trenger.
 function approved(latest) {
-  return list(latest).filter((o) => o.status === "godkjent").map((o) => ({ id: o.id, helper: o.helper, title: o.title, why: o.why, prepare: o.prepare }));
+  const rk = require("./rapportKobling");
+  return list(latest).filter((o) => o.status === "godkjent").map((o) => {
+    const base = { id: o.id, helper: o.helper, title: o.title, why: o.why, prepare: o.prepare };
+    if (!o.rapport) return base;
+    const sak = rk.inbox().find((x) => x.id === o.rapport.id && x.instance === o.rapport.instance);
+    if (!sak) return base;
+    const mottakere = rk.utsendingFor(sak);
+    if (!mottakere.length) return base;
+    return { ...base, utsending: { sak: { kind: sak.kind, title: sak.title, place: sak.place, recommendation: sak.recommendation, fag: sak.fag, actions: sak.actions, missingDocs: sak.missingDocs, summary: sak.summary }, mottakere } };
+  });
 }
 
 // Jobben melder at utkastet er klart. Bare godkjente oppdrag kan gå videre.
